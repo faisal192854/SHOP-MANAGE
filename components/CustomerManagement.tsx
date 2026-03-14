@@ -191,7 +191,7 @@ export default function CustomerManagement({ activeProjectId }: CustomerManageme
 
   return (
     <div className="flex-1 bg-zinc-50 p-6">
-      <div className="max-w-6xl mx-auto">
+      <div className="w-full">
         <div className="flex items-center justify-between mb-8">
           <div className="font-mono">
             <div className="text-2xl font-semibold text-zinc-900 flex items-center gap-2">
@@ -300,54 +300,54 @@ export default function CustomerManagement({ activeProjectId }: CustomerManageme
                         <User className="w-5 h-5" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-zinc-900 text-lg truncate leading-tight" title={order.customerName}>
+                        <h3 className="font-bold text-zinc-900 text-2xl truncate leading-tight" title={order.customerName}>
                           {order.customerName}
                         </h3>
-                        <div className="flex flex-col gap-0.5 mt-1">
-                          <div className="flex items-center gap-1.5 text-zinc-500 text-[11px]">
-                            <Mail className="w-3 h-3" />
+                        <div className="flex flex-col gap-1 mt-2">
+                          <div className="flex items-center gap-1.5 text-zinc-500 text-sm">
+                            <Mail className="w-4 h-4" />
                             <span className="truncate">{order.customerEmail || 'No email'}</span>
                           </div>
-                          <div className="flex items-center gap-1.5 text-zinc-500 text-[11px]">
-                            <Phone className="w-3 h-3" />
+                          <div className="flex items-center gap-1.5 text-zinc-500 text-sm">
+                            <Phone className="w-4 h-4" />
                             <span className="font-medium">{order.customerPhone || 'No phone'}</span>
                           </div>
                         </div>
                       </div>
                     </div>
-                    <div className="flex flex-col gap-1.5 items-end shrink-0">
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border ${getStatusColor(order.orderStatus)}`}>
+                    <div className="flex flex-col gap-2 items-end shrink-0">
+                      <span className={`px-3 py-1 rounded text-[11px] font-bold uppercase tracking-wider border ${getStatusColor(order.orderStatus)}`}>
                         {order.orderStatus}
                       </span>
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border ${getPaymentColor(order.paymentStatus)}`}>
+                      <span className={`px-3 py-1 rounded text-[11px] font-bold uppercase tracking-wider border ${getPaymentColor(order.paymentStatus)}`}>
                         {order.paymentStatus}
                       </span>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 py-4 border-y border-zinc-50">
+                  <div className="grid grid-cols-2 gap-6 py-6 border-y border-zinc-50">
                     <div>
-                      <span className="text-[9px] font-semibold text-zinc-400 uppercase tracking-widest block mb-1">Total Amount</span>
-                      <div className="text-xl font-bold text-zinc-900 flex items-baseline gap-1">
-                        <span className="text-[10px] font-medium text-zinc-400">BDT</span>
+                      <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest block mb-1">Total Amount</span>
+                      <div className="text-3xl font-bold text-zinc-900 flex items-baseline gap-1">
+                        <span className="text-sm font-medium text-zinc-400">BDT</span>
                         {((order.productPrice || 0) + (order.deliveryCharge || 0)).toLocaleString()}
                       </div>
                     </div>
                     <div>
-                      <span className="text-[9px] font-semibold text-zinc-400 uppercase tracking-widest block mb-1">Delivery Date</span>
-                      <div className="text-sm font-medium text-zinc-700 flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-indigo-500" />
+                      <span className="text-xs font-semibold text-zinc-400 uppercase tracking-widest block mb-1">Delivery Date</span>
+                      <div className="text-lg font-medium text-zinc-700 flex items-center gap-1.5">
+                        <Calendar className="w-4 h-4 text-indigo-500" />
                         {order.deliveryDate || 'Not set'}
                       </div>
                     </div>
                   </div>
 
                   {order.customerNote && (
-                    <div className="mt-4 p-3 bg-zinc-50 rounded-xl border border-zinc-100 relative overflow-hidden">
+                    <div className="mt-6 p-4 bg-zinc-50 rounded-xl border border-zinc-100 relative overflow-hidden">
                       <div className="absolute top-0 left-0 w-1 h-full bg-zinc-200" />
                       <div className="flex items-start gap-2">
-                        <FileText className="w-3.5 h-3.5 text-zinc-400 mt-0.5" />
-                        <p className="text-[11px] text-zinc-600 leading-relaxed italic">
+                        <FileText className="w-4 h-4 text-zinc-400 mt-0.5" />
+                        <p className="text-sm text-zinc-600 leading-relaxed italic">
                           &quot;{order.customerNote}&quot;
                         </p>
                       </div>
@@ -355,8 +355,8 @@ export default function CustomerManagement({ activeProjectId }: CustomerManageme
                   )}
                 </div>
 
-                <div className="px-5 py-3 bg-zinc-50/50 border-t border-zinc-100 flex justify-between items-center">
-                  <div className="text-[9px] font-medium text-zinc-400 uppercase tracking-tighter">
+                <div className="px-5 py-4 bg-zinc-50/50 border-t border-zinc-100 flex justify-between items-center">
+                  <div className="text-xs font-medium text-zinc-400 uppercase tracking-tighter">
                     P: {order.productPrice?.toLocaleString()} + D: {order.deliveryCharge?.toLocaleString()}
                   </div>
                   <div className="flex items-center gap-1.5">

@@ -15,7 +15,7 @@ import {
   parseISO,
   isToday
 } from 'date-fns';
-import { bn } from 'date-fns/locale';
+import { enUS } from 'date-fns/locale';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -27,7 +27,8 @@ import {
   Clock,
   MapPin,
   MoreHorizontal,
-  Search
+  Search,
+  Check
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CalendarEvent } from '../types';
@@ -113,44 +114,48 @@ export default function CalendarView({ activeProjectId }: CalendarViewProps) {
 
   const renderHeader = () => {
     return (
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-        <div className="flex items-center gap-4">
-          <div className="p-3 bg-indigo-600 rounded-2xl shadow-lg shadow-indigo-100">
-            <CalendarIcon className="w-6 h-6 text-white" />
+      <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-200 bg-white">
+        <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2">
+            <CalendarIcon className="w-6 h-6 text-blue-600" />
+            <span className="text-xl font-medium text-zinc-700">Calendar</span>
           </div>
-          <div>
-            <div className="text-2xl font-semibold text-zinc-900 tracking-tight">
-              {format(currentDate, 'MMMM yyyy')}
-              <span className="ml-2 text-indigo-600/50 text-lg font-medium">
-                ({format(currentDate, 'MMMM', { locale: bn })})
-              </span>
+          
+          <div className="flex items-center gap-4">
+            <button 
+              onClick={today}
+              className="px-4 py-1.5 text-sm font-medium text-zinc-700 border border-zinc-300 rounded hover:bg-zinc-50 transition-colors"
+            >
+              Today
+            </button>
+            <div className="flex items-center gap-1">
+              <button 
+                onClick={prevMonth}
+                className="p-2 text-zinc-600 hover:bg-zinc-100 rounded-full transition-colors"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button 
+                onClick={nextMonth}
+                className="p-2 text-zinc-600 hover:bg-zinc-100 rounded-full transition-colors"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
             </div>
-            <p className="text-zinc-500 text-sm font-normal">আপনার শিডিউল এবং ইভেন্টগুলো পরিচালনা করুন।</p>
+            <h2 className="text-xl font-medium text-zinc-800">
+              {format(currentDate, 'MMMM yyyy')}
+            </h2>
           </div>
         </div>
         
-        <div className="flex items-center gap-3 bg-white p-1.5 rounded-2xl border border-zinc-200 shadow-sm">
+        <div className="flex items-center gap-2">
           <button 
-            onClick={today}
-            className="px-4 py-2 text-xs font-bold uppercase tracking-widest text-zinc-600 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all"
+            onClick={() => openAddModal(new Date())}
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-zinc-200 rounded-full shadow-sm hover:shadow-md transition-all text-sm font-medium text-zinc-700"
           >
-            আজ (Today)
+            <Plus className="w-5 h-5 text-blue-600" />
+            <span>Create</span>
           </button>
-          <div className="w-px h-4 bg-zinc-200" />
-          <div className="flex items-center gap-1">
-            <button 
-              onClick={prevMonth}
-              className="p-2 text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button 
-              onClick={nextMonth}
-              className="p-2 text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition-all"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
         </div>
       </div>
     );
@@ -158,29 +163,34 @@ export default function CalendarView({ activeProjectId }: CalendarViewProps) {
 
   const renderDays = () => {
     const days = [];
-    const startDate = startOfWeek(currentDate);
-    const dayNames = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহস্পতি', 'শুক্র', 'শনি'];
+    const startDate = startOfWeek(currentDate, { weekStartsOn: 6 });
+    const dayColors = [
+      'bg-purple-50 text-purple-700 border-purple-100', // Sat
+      'bg-red-50 text-red-700 border-red-100',       // Sun
+      'bg-orange-50 text-orange-700 border-orange-100', // Mon
+      'bg-amber-50 text-amber-700 border-amber-100',  // Tue
+      'bg-emerald-50 text-emerald-700 border-emerald-100', // Wed
+      'bg-blue-50 text-blue-700 border-blue-100',   // Thu
+      'bg-indigo-50 text-indigo-700 border-indigo-100' // Fri
+    ];
 
     for (let i = 0; i < 7; i++) {
       days.push(
-        <div key={i} className="text-center py-3">
-          <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest block mb-0.5">
+        <div key={i} className={`text-center py-2 border-r last:border-r-0 ${dayColors[i]}`}>
+          <span className="text-[11px] font-bold uppercase tracking-widest">
             {format(addDays(startDate, i), 'EEE')}
-          </span>
-          <span className="text-xs font-medium text-zinc-600">
-            {dayNames[i]}
           </span>
         </div>
       );
     }
-    return <div className="grid grid-cols-7 border-b border-zinc-100 bg-zinc-50/50">{days}</div>;
+    return <div className="grid grid-cols-7 border-b border-zinc-200">{days}</div>;
   };
 
   const renderCells = () => {
     const monthStart = startOfMonth(currentDate);
     const monthEnd = endOfMonth(monthStart);
-    const startDate = startOfWeek(monthStart);
-    const endDate = endOfWeek(monthEnd);
+    const startDate = startOfWeek(monthStart, { weekStartsOn: 6 });
+    const endDate = endOfWeek(monthEnd, { weekStartsOn: 6 });
 
     const activeEvents = events.filter(e => e.projectId === activeProjectId);
 
@@ -199,49 +209,41 @@ export default function CalendarView({ activeProjectId }: CalendarViewProps) {
         const isSelectedToday = isToday(day);
 
         days.push(
-          <motion.div
+          <div
             key={day.toString()}
-            whileHover={{ y: -2 }}
-            className={`min-h-[140px] border-b border-r border-zinc-100 p-3 relative group transition-all ${
+            className={`min-h-[160px] border-b border-r border-zinc-200 p-1 relative group transition-all ${
               !isCurrentMonth
-                ? 'bg-zinc-50/30 text-zinc-300'
-                : isSelectedToday
-                ? 'bg-indigo-50/20'
-                : 'bg-white hover:bg-zinc-50/50'
+                ? 'bg-zinc-50/50 text-zinc-400'
+                : 'bg-white hover:bg-zinc-50/30'
             }`}
           >
-            <div className="flex justify-between items-start mb-2">
-              <span className={`w-7 h-7 flex items-center justify-center rounded-lg text-sm font-semibold transition-all ${
+            <div className="flex flex-col items-center mb-1">
+              <span className={`w-12 h-12 flex items-center justify-center rounded-full text-xl font-bold transition-all mt-1 ${
                 isSelectedToday 
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-100' 
-                  : isCurrentMonth ? 'text-zinc-700' : 'text-zinc-300'
+                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-100' 
+                  : isCurrentMonth ? 'text-zinc-800' : 'text-zinc-300'
               }`}>
                 {formattedDate}
               </span>
-              <button
-                onClick={() => openAddModal(cloneDay)}
-                className="p-1.5 text-zinc-300 opacity-0 group-hover:opacity-100 hover:text-indigo-600 hover:bg-white rounded-lg shadow-sm border border-transparent hover:border-zinc-100 transition-all"
-              >
-                <Plus className="w-4 h-4" />
-              </button>
             </div>
             
-            <div className="space-y-1.5 max-h-[90px] overflow-y-auto no-scrollbar">
+            <div className="space-y-0.5 overflow-y-auto no-scrollbar max-h-[100px]">
               {dayEvents.map((evt) => (
-                <motion.div
+                <div
                   key={evt.id}
-                  layoutId={evt.id}
                   onClick={(e) => openEditModal(e, evt)}
-                  className={`group/event relative pl-2 pr-2 py-1.5 rounded-lg cursor-pointer hover:brightness-95 transition-all border border-black/5 shadow-sm overflow-hidden ${evt.color || 'bg-indigo-500'}`}
+                  className={`px-2 py-0.5 rounded text-[11px] font-medium text-white truncate cursor-pointer hover:brightness-90 transition-all ${evt.color || 'bg-blue-500'}`}
                 >
-                  <div className="absolute left-0 top-0 bottom-0 w-1 bg-black/20" />
-                  <p className="text-[10px] font-semibold text-white truncate leading-tight">
-                    {evt.title}
-                  </p>
-                </motion.div>
+                  {evt.title}
+                </div>
               ))}
             </div>
-          </motion.div>
+            
+            <button
+              onClick={() => openAddModal(cloneDay)}
+              className="absolute inset-0 w-full h-full opacity-0 z-0"
+            />
+          </div>
         );
         day = addDays(day, 1);
       }
@@ -252,72 +254,18 @@ export default function CalendarView({ activeProjectId }: CalendarViewProps) {
       );
       days = [];
     }
-    return <div className="flex-1 flex flex-col border-l border-t border-zinc-100 bg-white rounded-3xl overflow-hidden shadow-xl shadow-zinc-200/50">{rows}</div>;
+    return <div className="flex-1 flex flex-col border-l border-zinc-200 bg-white">{rows}</div>;
   };
 
   return (
-    <div className="flex-1 h-full flex flex-col bg-zinc-50 p-6 overflow-hidden">
+    <div className="flex-1 h-full flex flex-col bg-white overflow-hidden">
       {renderHeader()}
       
-      <div className="flex-1 flex flex-col lg:flex-row gap-8 overflow-hidden">
-        {/* Calendar Grid */}
+      <div className="flex-1 flex flex-col overflow-hidden">
         <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex-1 flex flex-col bg-white rounded-[32px] shadow-xl shadow-zinc-200/50 border border-zinc-100 overflow-hidden">
-            {renderDays()}
-            <div className="flex-1 overflow-y-auto no-scrollbar">
-              {renderCells()}
-            </div>
-          </div>
-        </div>
-
-        {/* Sidebar: Today's Agenda */}
-        <div className="hidden xl:flex w-80 flex-col gap-6">
-          <div className="bg-white p-6 rounded-[32px] border border-zinc-100 shadow-xl shadow-zinc-200/50 flex flex-col h-full">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-base font-semibold text-zinc-900">আজকের সূচি</h3>
-              <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
-                <Clock className="w-4 h-4" />
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto no-scrollbar space-y-4">
-              {events.filter(e => isToday(parseISO(e.date)) && e.projectId === activeProjectId).length > 0 ? (
-                events.filter(e => isToday(parseISO(e.date)) && e.projectId === activeProjectId).map(event => (
-                  <motion.div 
-                    initial={{ opacity: 0, x: 20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    key={event.id} 
-                    className="p-4 rounded-2xl bg-zinc-50 border border-zinc-100 hover:border-indigo-200 transition-all group cursor-pointer"
-                    onClick={(e) => openEditModal(e as any, event)}
-                  >
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className={`w-2 h-2 rounded-full ${event.color || 'bg-indigo-500'}`} />
-                      <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">ইভেন্ট</span>
-                    </div>
-                    <h4 className="text-sm font-semibold text-zinc-900 mb-1 group-hover:text-indigo-600 transition-colors">{event.title}</h4>
-                    {event.description && (
-                      <p className="text-xs text-zinc-500 line-clamp-2 leading-relaxed">{event.description}</p>
-                    )}
-                  </motion.div>
-                ))
-              ) : (
-                <div className="flex flex-col items-center justify-center h-full text-center p-6">
-                  <div className="w-12 h-12 bg-zinc-50 rounded-2xl flex items-center justify-center mb-4 text-zinc-300">
-                    <CalendarIcon className="w-6 h-6" />
-                  </div>
-                  <p className="text-sm font-medium text-zinc-400">আজ কোনো ইভেন্ট নেই</p>
-                  <p className="text-[10px] text-zinc-300 mt-1">নতুন ইভেন্ট যোগ করতে ক্যালেন্ডারে ক্লিক করুন।</p>
-                </div>
-              )}
-            </div>
-
-            <button 
-              onClick={() => openAddModal(new Date())}
-              className="mt-6 w-full py-3.5 bg-zinc-900 text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-zinc-800 transition-all shadow-md active:scale-95 flex items-center justify-center gap-2"
-            >
-              <Plus className="w-4 h-4" />
-              নতুন ইভেন্ট
-            </button>
+          {renderDays()}
+          <div className="flex-1 overflow-y-auto no-scrollbar">
+            {renderCells()}
           </div>
         </div>
       </div>
@@ -345,12 +293,12 @@ export default function CalendarView({ activeProjectId }: CalendarViewProps) {
                     {editingEvent ? <Edit2 className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                   </div>
                   <h3 className="text-lg font-semibold text-zinc-900">
-                    {editingEvent ? 'ইভেন্ট এডিট করুন' : 'নতুন ইভেন্ট'}
+                    {editingEvent ? 'Edit Event' : 'New Event'}
                   </h3>
                 </div>
                 <button 
                   onClick={() => setIsModalOpen(false)}
-                  className="p-2 text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 rounded-xl transition-all"
+                  className="p-2 text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 rounded-full transition-all"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -358,59 +306,59 @@ export default function CalendarView({ activeProjectId }: CalendarViewProps) {
               
               <div className="p-8 flex flex-col gap-6">
                 <div>
-                  <label className="block text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-2">তারিখ (Date)</label>
-                  <div className="text-sm font-semibold text-zinc-900 bg-zinc-50 px-4 py-3 rounded-xl border border-zinc-100 flex items-center gap-3">
-                    <CalendarIcon className="w-4 h-4 text-indigo-500" />
+                  <label className="block text-xs font-medium text-zinc-500 mb-2">Date</label>
+                  <div className="text-sm font-medium text-zinc-900 bg-zinc-50 px-4 py-2.5 rounded border border-zinc-200 flex items-center gap-3">
+                    <CalendarIcon className="w-4 h-4 text-blue-500" />
                     {selectedDate && format(selectedDate, 'MMMM d, yyyy')}
                   </div>
                 </div>
                 
                 <div>
-                  <label className="block text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-2">শিরোনাম (Title)</label>
+                  <label className="block text-xs font-medium text-zinc-500 mb-2">Title</label>
                   <input
                     autoFocus
                     type="text"
                     value={eventTitle}
                     onChange={(e) => setEventTitle(e.target.value)}
-                    placeholder="ইভেন্টের নাম লিখুন..."
-                    className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all font-semibold"
+                    placeholder="Add title"
+                    className="w-full px-4 py-2.5 bg-white border-b-2 border-zinc-200 focus:border-blue-500 outline-none transition-all text-sm"
                   />
                 </div>
                 
                 <div>
-                  <label className="block text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-2">বিস্তারিত (Description)</label>
+                  <label className="block text-xs font-medium text-zinc-500 mb-2">Description</label>
                   <textarea
                     value={eventDescription}
                     onChange={(e) => setEventDescription(e.target.value)}
-                    placeholder="বিস্তারিত কিছু থাকলে লিখুন..."
+                    placeholder="Add description"
                     rows={3}
-                    className="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all resize-none font-normal"
+                    className="w-full px-4 py-2.5 bg-zinc-50 border border-zinc-200 rounded text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all resize-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-semibold text-zinc-400 uppercase tracking-widest mb-3">রঙ (Color)</label>
+                  <label className="block text-xs font-medium text-zinc-500 mb-3">Color</label>
                   <div className="flex items-center gap-3">
                     {EVENT_COLORS.map(color => (
                       <button
                         key={color}
                         onClick={() => setEventColor(color)}
-                        className={`w-8 h-8 rounded-xl ${color} transition-all hover:scale-110 shadow-sm relative ${eventColor === color ? 'ring-4 ring-indigo-100 scale-110' : ''}`}
+                        className={`w-6 h-6 rounded-full ${color} transition-all hover:scale-110 relative ${eventColor === color ? 'ring-2 ring-offset-2 ring-blue-500' : ''}`}
                       >
-                        {eventColor === color && <div className="absolute inset-0 flex items-center justify-center text-white"><Plus className="w-4 h-4 rotate-45" /></div>}
+                        {eventColor === color && <Check className="w-3 h-3 text-white absolute inset-0 m-auto" />}
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
               
-              <div className="flex items-center justify-between p-6 border-t border-zinc-100 bg-zinc-50/50">
+              <div className="flex items-center justify-between p-6 border-t border-zinc-100">
                 {editingEvent ? (
                   <button 
                     onClick={() => deleteEvent(editingEvent.id)}
-                    className="text-xs font-semibold uppercase tracking-widest text-rose-500 hover:text-rose-600 flex items-center gap-2 px-4 py-2 rounded-xl hover:bg-rose-50 transition-all"
+                    className="text-sm font-medium text-red-600 hover:text-red-700 flex items-center gap-2 px-3 py-1.5 rounded hover:bg-red-50 transition-all"
                   >
-                    <Trash2 className="w-4 h-4" /> মুছে ফেলুন
+                    <Trash2 className="w-4 h-4" /> Delete
                   </button>
                 ) : (
                   <div />
@@ -418,16 +366,16 @@ export default function CalendarView({ activeProjectId }: CalendarViewProps) {
                 <div className="flex items-center gap-3">
                   <button 
                     onClick={() => setIsModalOpen(false)}
-                    className="px-6 py-3 text-xs font-semibold uppercase tracking-widest text-zinc-500 hover:text-zinc-700 transition-all"
+                    className="px-4 py-2 text-sm font-medium text-zinc-600 hover:text-zinc-800 transition-all"
                   >
-                    বাতিল
+                    Cancel
                   </button>
                   <button 
                     onClick={saveEvent}
                     disabled={!eventTitle.trim()}
-                    className="px-8 py-3 bg-zinc-900 text-white rounded-xl text-xs font-semibold uppercase tracking-widest hover:bg-zinc-800 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+                    className="px-6 py-2 bg-blue-600 text-white rounded text-sm font-medium hover:bg-blue-700 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    সেভ করুন
+                    Save
                   </button>
                 </div>
               </div>

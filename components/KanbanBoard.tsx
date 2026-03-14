@@ -3,9 +3,8 @@
 import { useState, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import Image from 'next/image';
-import { Plus, MoreVertical, GripVertical, ArrowUp, ArrowRight, ArrowDown, Edit2, Trash2, Palette, Image as ImageIcon, X, Calendar, ExternalLink } from 'lucide-react';
+import { Plus, MoreVertical, GripVertical, ArrowUp, ArrowRight, ArrowDown, Edit2, Trash2, Palette, Image as ImageIcon, X, Calendar, ExternalLink, Check } from 'lucide-react';
 import { Task, TaskStatus, TaskPriority } from '../types';
-import EditorModal from './EditorModal';
 
 const TASK_COLORS = [
   'bg-white',
@@ -45,9 +44,9 @@ interface KanbanBoardProps {
 
 export default function KanbanBoard({ activeProjectId }: KanbanBoardProps) {
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
-  const [addingToColumn, setAddingToColumn] = useState<TaskStatus | null>(null);
+  const [inlineEditingId, setInlineEditingId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [uploadingTaskId, setUploadingTaskId] = useState<string | null>(null);
 
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
 
@@ -57,35 +56,43 @@ export default function KanbanBoard({ activeProjectId }: KanbanBoardProps) {
     setTasks(tasks.map(t => t.id === taskId ? { ...t, ...updates } : t));
   };
 
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, taskId: string) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      updateTask(taskId, { imageUrl: reader.result as string });
+      setUploadingTaskId(null);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const triggerImageUpload = (taskId: string) => {
+    setUploadingTaskId(taskId);
+    fileInputRef.current?.click();
+  };
+
   const startEdit = (task: Task) => {
-    setEditingTask(task);
-    setIsModalOpen(true);
+    setInlineEditingId(task.id);
     setActiveMenuId(null);
   };
 
   const startAdd = (status: TaskStatus) => {
-    setAddingToColumn(status);
-    setEditingTask(null);
-    setIsModalOpen(true);
-  };
-
-  const handleSaveTask = (data: any) => {
-    if (editingTask) {
-      updateTask(editingTask.id, data);
-    } else if (addingToColumn) {
-      const newTask: Task = {
-        id: crypto.randomUUID(),
-        ...data,
-        status: addingToColumn,
-        projectId: activeProjectId,
-      };
-      setTasks([...tasks, newTask]);
-    }
-    setEditingTask(null);
-    setAddingToColumn(null);
+    const newTask: Task = {
+      id: crypto.randomUUID(),
+      title: '',
+      description: '',
+      status: status,
+      projectId: activeProjectId,
+      priority: 'MEDIUM',
+    };
+    setTasks([...tasks, newTask]);
+    setInlineEditingId(newTask.id);
   };
 
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
+    if (inlineEditingId === taskId) return; // Prevent drag while editing
     e.dataTransfer.setData('taskId', taskId);
     e.dataTransfer.effectAllowed = 'move';
   };
@@ -109,43 +116,54 @@ export default function KanbanBoard({ activeProjectId }: KanbanBoardProps) {
 
   const deleteTask = (taskId: string) => {
     setTasks(tasks.filter(t => t.id !== taskId));
-    setEditingTask(null);
-    setIsModalOpen(false);
+    if (inlineEditingId === taskId) setInlineEditingId(null);
   };
 
   return (
-    <div className="flex-1 min-h-[800px] bg-zinc-50 p-6 relative overflow-hidden">
+    <div className="flex-1 min-h-screen bg-zinc-50 p-4 md:p-6 relative overflow-hidden">
+      <input 
+        type="file" 
+        ref={fileInputRef} 
+        className="hidden" 
+        accept="image/*"
+        onChange={(e) => uploadingTaskId && handleImageUpload(e, uploadingTaskId)}
+      />
+      
       {activeMenuId && (
         <div className="fixed inset-0 z-40" onClick={() => setActiveMenuId(null)} />
       )}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 h-full items-start">
+      
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 h-full items-start w-full">
         {COLUMNS.map((column) => (
           <div
             key={column.id}
-            className="flex flex-col max-h-full bg-zinc-100/50 rounded-xl border border-zinc-200 shadow-sm min-w-0"
+            className="flex flex-col max-h-[calc(100vh-120px)] bg-zinc-100/80 rounded-2xl border border-zinc-200 shadow-sm min-w-0"
             onDragOver={handleDragOver}
             onDrop={(e) => handleDrop(e, column.id)}
           >
             {/* Column Header */}
-            <div className="p-5 flex items-center justify-between border-b border-zinc-200/80 bg-[#030101] rounded-t-xl">
-              <div className="flex items-center gap-3">
-                <span className={`text-sm font-bold px-3 py-1.5 rounded-full border ${column.color}`}>
+            <div 
+              className="p-4 flex items-center justify-between border-b border-zinc-200/80 rounded-t-2xl sticky top-0 z-10"
+              style={{ backgroundColor: '#534853' }}
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full border uppercase tracking-wider bg-white/10 text-white border-white/20">
                   {column.title}
                 </span>
-                <span className="text-base font-bold text-white">
+                <span className="text-xs font-bold text-zinc-300">
                   {activeTasks.filter((t) => t.status === column.id).length}
                 </span>
               </div>
               <button 
                 onClick={() => startAdd(column.id)}
-                className="p-2 text-[#f7f7ff] hover:text-white hover:bg-zinc-800 rounded-lg transition-colors"
+                className="p-1.5 rounded-lg transition-colors text-zinc-300 hover:text-white hover:bg-white/10"
               >
-                <Plus className="w-5 h-5" />
+                <Plus className="w-4 h-4" />
               </button>
             </div>
 
             {/* Task List */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 min-h-[200px]">
+            <div className="flex-1 overflow-y-auto p-3 space-y-4 min-h-[200px] scrollbar-hide">
               <AnimatePresence mode="popLayout">
                 {activeTasks
                   .filter((task) => task.status === column.id)
@@ -154,113 +172,206 @@ export default function KanbanBoard({ activeProjectId }: KanbanBoardProps) {
                       layout
                       layoutId={task.id}
                       key={task.id}
-                      initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-                      whileHover={{ y: -2 }}
-                      draggable
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      whileHover={inlineEditingId !== task.id ? { y: -4, boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' } : {}}
+                      draggable={inlineEditingId !== task.id}
                       onDragStart={(e) => handleDragStart(e as any, task.id)}
-                      className={`${task.color || 'bg-white'} p-6 rounded-xl shadow-sm border border-zinc-200 cursor-grab active:cursor-grabbing hover:border-indigo-300 hover:shadow-md transition-all relative group`}
+                      onClick={() => inlineEditingId !== task.id && setInlineEditingId(task.id)}
+                      className={`${task.color || 'bg-white'} p-4 rounded-2xl shadow-sm border border-zinc-200 ${inlineEditingId !== task.id ? 'cursor-grab active:cursor-grabbing hover:border-indigo-300' : 'cursor-default ring-2 ring-indigo-500 border-transparent'} transition-all relative group`}
                     >
-                        {task.imageUrl && (
-                          <div className="mb-4 -mx-6 -mt-6 rounded-t-xl overflow-hidden relative h-48">
-                            <Image 
-                              src={task.imageUrl} 
-                              alt={task.title} 
-                              fill 
-                              className="object-cover"
-                              referrerPolicy="no-referrer"
-                            />
-                          </div>
-                        )}
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex flex-col gap-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-base">{task.icon || '📝'}</span>
-                              {task.priority && (
-                                <div className={`inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded text-[11px] font-bold border ${PRIORITY_CONFIG[task.priority].color}`}>
-                                  {(() => {
-                                    const Icon = PRIORITY_CONFIG[task.priority].icon;
-                                    return <Icon className="w-3.5 h-3.5" />;
-                                  })()}
-                                  {PRIORITY_CONFIG[task.priority].label}
-                                </div>
-                              )}
-                              {task.dueDate && (
-                                <div className={`inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded text-[11px] font-bold border ${
-                                  task.dueDate < new Date() && task.status !== 'DONE'
-                                    ? 'border-red-200 text-red-600 bg-red-50' 
-                                    : 'border-zinc-200 text-zinc-600 bg-white'
-                                }`}>
-                                  <Calendar className="w-3.5 h-3.5" />
-                                  {task.dueDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                                </div>
-                              )}
-                            </div>
-                            <h4 className="font-bold text-zinc-900 text-base leading-snug">
-                              {task.title}
-                            </h4>
-                            {task.headline && (
-                              <p className="text-xs font-bold text-zinc-500 uppercase tracking-tight">{task.headline}</p>
+                        {/* Image Section */}
+                        {(task.imageUrl || inlineEditingId === task.id) && (
+                          <div className={`mb-3 -mx-4 -mt-4 rounded-t-2xl overflow-hidden relative ${task.imageUrl ? 'h-48' : 'h-12 bg-zinc-50 border-b border-zinc-100 flex items-center justify-center'}`}>
+                            {task.imageUrl ? (
+                              <>
+                                <Image 
+                                  src={task.imageUrl} 
+                                  alt={task.title} 
+                                  fill 
+                                  className="object-cover"
+                                  referrerPolicy="no-referrer"
+                                />
+                                {inlineEditingId === task.id && (
+                                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                                    <button 
+                                      onClick={(e) => { e.stopPropagation(); triggerImageUpload(task.id); }}
+                                      className="bg-white/20 backdrop-blur-md text-white p-2 rounded-full hover:bg-white/40 transition-colors"
+                                    >
+                                      <ImageIcon className="w-5 h-5" />
+                                    </button>
+                                  </div>
+                                )}
+                              </>
+                            ) : (
+                              <button 
+                                onClick={(e) => { e.stopPropagation(); triggerImageUpload(task.id); }}
+                                className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:text-indigo-600 transition-colors"
+                              >
+                                <ImageIcon className="w-3 h-3" /> Add Image
+                              </button>
                             )}
                           </div>
-                          <div className="relative">
-                            <button 
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActiveMenuId(activeMenuId === task.id ? null : task.id);
-                              }}
-                              className={`text-zinc-400 hover:text-zinc-700 transition-opacity p-0.5 rounded hover:bg-zinc-200/50 ${activeMenuId === task.id ? 'opacity-100 bg-zinc-200/50' : 'opacity-0 group-hover:opacity-100'}`}
-                            >
-                              <MoreVertical className="w-4 h-4" />
-                            </button>
-                            
-                            {activeMenuId === task.id && (
-                              <div className="absolute right-0 top-6 w-48 bg-white rounded-lg shadow-lg border border-zinc-200 py-1 z-50">
-                                <button onClick={() => startEdit(task)} className="w-full text-left px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100 flex items-center gap-2">
-                                  <Edit2 className="w-3.5 h-3.5" /> Edit
+                        )}
+
+                        <div className="flex flex-col gap-2">
+                          {/* Title & Actions */}
+                          <div className="flex items-start justify-between gap-2">
+                            {inlineEditingId === task.id ? (
+                              <input
+                                autoFocus
+                                value={task.title}
+                                onChange={(e) => updateTask(task.id, { title: e.target.value })}
+                                onKeyDown={(e) => e.key === 'Enter' && setInlineEditingId(null)}
+                                onClick={(e) => e.stopPropagation()}
+                                placeholder="Task title..."
+                                className="w-full bg-transparent font-bold text-zinc-900 text-sm leading-snug outline-none border-b border-indigo-200 pb-1"
+                              />
+                            ) : (
+                              <h4 className="font-bold text-zinc-900 text-sm leading-snug group-hover:text-indigo-600 transition-colors">
+                                {task.title || <span className="text-zinc-300 italic">Untitled Task</span>}
+                              </h4>
+                            )}
+
+                            <div className="flex items-center gap-1">
+                              {inlineEditingId === task.id ? (
+                                <button 
+                                  onClick={(e) => { e.stopPropagation(); setInlineEditingId(null); }}
+                                  className="p-1 text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                  title="Save"
+                                >
+                                  <Check className="w-4 h-4" />
                                 </button>
-                                <div className="px-3 py-1.5 text-sm text-zinc-700 flex flex-col gap-1.5 border-t border-zinc-100 mt-1 pt-1.5">
-                                  <div className="flex items-center gap-2 text-xs text-zinc-500 mb-1">
-                                    <Palette className="w-3.5 h-3.5" /> Color
-                                  </div>
-                                  <div className="flex flex-wrap gap-1">
-                                    {TASK_COLORS.map(color => (
-                                      <button
-                                        key={color}
-                                        onClick={(e) => { e.stopPropagation(); updateTask(task.id, { color }); setActiveMenuId(null); }}
-                                        className={`w-5 h-5 rounded-full border border-zinc-200 ${color} hover:scale-110 transition-transform ${task.color === color ? 'ring-2 ring-indigo-400 ring-offset-1' : ''}`}
-                                      />
-                                    ))}
-                                  </div>
-                                </div>
-                                <div className="border-t border-zinc-100 mt-1 pt-1">
-                                  <button onClick={(e) => { e.stopPropagation(); deleteTask(task.id); setActiveMenuId(null); }} className="w-full text-left px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2">
-                                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                              ) : (
+                                <>
+                                  <button 
+                                    onClick={(e) => { e.stopPropagation(); deleteTask(task.id); }}
+                                    className="p-1 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
                                   </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                        {task.description && (
-                          <p className="text-xs text-zinc-500 mt-2 line-clamp-2">
-                            {task.description}
-                          </p>
-                        )}
-                        {task.link && (
-                          <div className="mt-2 flex items-center gap-1.5 text-indigo-500">
-                            <ExternalLink className="w-3 h-3" />
-                            <span className="text-[10px] font-bold truncate">{task.linkText || task.link}</span>
-                          </div>
-                        )}
-                        <div className="mt-3 flex items-center justify-between">
-                          <div className="flex -space-x-2">
-                            <div className="w-6 h-6 rounded-full bg-indigo-100 border-2 border-white flex items-center justify-center text-[10px] font-medium text-indigo-700">
-                              JD
+                                  <button 
+                                    onClick={(e) => { e.stopPropagation(); setInlineEditingId(task.id); }}
+                                    className="p-1 text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
+                                  >
+                                    <Edit2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </div>
-                          <GripVertical className="w-4 h-4 text-zinc-300 opacity-0 group-hover:opacity-100" />
+
+                          {/* Description */}
+                          {inlineEditingId === task.id ? (
+                            <textarea
+                              value={task.description || ''}
+                              onChange={(e) => updateTask(task.id, { description: e.target.value })}
+                              onClick={(e) => e.stopPropagation()}
+                              placeholder="Add description..."
+                              rows={3}
+                              className="w-full bg-transparent text-xs text-zinc-500 outline-none resize-none border-b border-zinc-100 pb-1 scrollbar-hide"
+                            />
+                          ) : (
+                            task.description && (
+                              <p className="text-xs text-zinc-500 line-clamp-3 leading-relaxed">
+                                {task.description}
+                              </p>
+                            )
+                          )}
+
+                          {/* Metadata Badges */}
+                          <div className="flex flex-wrap items-stretch gap-3 mt-1">
+                            {inlineEditingId === task.id ? (
+                              <>
+                                {/* Priority Selector */}
+                                <div className="flex flex-col gap-1 flex-1 min-w-[80px]">
+                                  <span className="text-[8px] font-bold text-zinc-400 uppercase tracking-tighter">Priority</span>
+                                  <select
+                                    value={task.priority}
+                                    onChange={(e) => updateTask(task.id, { priority: e.target.value as TaskPriority })}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="text-[10px] font-bold uppercase tracking-wider border border-zinc-200 rounded-lg px-2 py-1.5 bg-white outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 cursor-pointer transition-all w-full"
+                                  >
+                                    <option value="HIGH">High</option>
+                                    <option value="MEDIUM">Medium</option>
+                                    <option value="LOW">Low</option>
+                                  </select>
+                                </div>
+
+                                {/* Due Date Selector */}
+                                <div className="flex flex-col gap-1 flex-1 min-w-[100px]">
+                                  <span className="text-[8px] font-bold text-zinc-400 uppercase tracking-tighter">Due Date</span>
+                                  <div className="flex items-center gap-2 border border-zinc-200 rounded-lg px-2 py-1.5 bg-white focus-within:ring-2 focus-within:ring-indigo-500/20 focus-within:border-indigo-500 transition-all">
+                                    <Calendar className="w-3 h-3 text-zinc-400" />
+                                    <input
+                                      type="date"
+                                      value={task.dueDate ? task.dueDate.toISOString().split('T')[0] : ''}
+                                      onChange={(e) => updateTask(task.id, { dueDate: e.target.value ? new Date(e.target.value) : undefined })}
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="text-[10px] font-bold uppercase tracking-wider bg-transparent outline-none cursor-pointer w-full"
+                                    />
+                                  </div>
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                {task.priority && (
+                                  <div className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider border ${PRIORITY_CONFIG[task.priority].color}`}>
+                                    {(() => {
+                                      const Icon = PRIORITY_CONFIG[task.priority].icon;
+                                      return <Icon className="w-2.5 h-2.5" />;
+                                    })()}
+                                    {PRIORITY_CONFIG[task.priority].label}
+                                  </div>
+                                )}
+                                {task.dueDate && (
+                                  <div className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider border ${
+                                    task.dueDate < new Date() && task.status !== 'DONE'
+                                      ? 'border-red-200 text-red-600 bg-red-50' 
+                                      : 'border-zinc-200 text-zinc-600 bg-white'
+                                  }`}>
+                                    <Calendar className="w-2.5 h-2.5" />
+                                    {task.dueDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </div>
+
+                          {/* Footer */}
+                          <div className="mt-2 flex items-center justify-between pt-3 border-t border-zinc-100">
+                            <div className="flex items-center gap-2">
+                              {inlineEditingId === task.id ? (
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); setInlineEditingId(null); }}
+                                  className="flex items-center gap-1.5 px-3 py-1 bg-indigo-600 text-white rounded-lg text-[10px] font-bold hover:bg-indigo-700 transition-colors shadow-sm"
+                                >
+                                  <Check className="w-3 h-3" /> Save Changes
+                                </button>
+                              ) : (
+                                <div className="flex -space-x-1.5">
+                                  <div className="w-6 h-6 rounded-full bg-indigo-100 border-2 border-white flex items-center justify-center text-[9px] font-black text-indigo-700">
+                                    JD
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              {inlineEditingId === task.id && (
+                                <div className="flex gap-1 mr-2">
+                                  {TASK_COLORS.slice(0, 5).map(color => (
+                                    <button
+                                      key={color}
+                                      onClick={(e) => { e.stopPropagation(); updateTask(task.id, { color }); }}
+                                      className={`w-3.5 h-3.5 rounded-full border border-zinc-200 ${color} ${task.color === color ? 'ring-1 ring-indigo-400 ring-offset-1' : ''}`}
+                                    />
+                                  ))}
+                                </div>
+                              )}
+                              <GripVertical className="w-4 h-4 text-zinc-300" />
+                            </div>
+                          </div>
                         </div>
                     </motion.div>
                   ))}
@@ -269,21 +380,6 @@ export default function KanbanBoard({ activeProjectId }: KanbanBoardProps) {
           </div>
         ))}
       </div>
-
-      {/* Editor Modal */}
-      <EditorModal
-        key={editingTask ? `edit-${editingTask.id}` : (isModalOpen ? 'new-task' : 'none')}
-        isOpen={isModalOpen}
-        onClose={() => {
-          setIsModalOpen(false);
-          setEditingTask(null);
-          setAddingToColumn(null);
-        }}
-        onSave={handleSaveTask}
-        onDelete={editingTask ? () => deleteTask(editingTask.id) : undefined}
-        initialData={editingTask}
-        type="task"
-      />
     </div>
   );
 }
