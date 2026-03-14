@@ -114,38 +114,38 @@ export default function KanbanBoard({ activeProjectId }: KanbanBoardProps) {
   };
 
   return (
-    <div className="flex-1 min-h-[800px] overflow-x-auto bg-zinc-50 p-6 relative">
+    <div className="flex-1 min-h-[800px] bg-zinc-50 p-6 relative overflow-hidden">
       {activeMenuId && (
         <div className="fixed inset-0 z-40" onClick={() => setActiveMenuId(null)} />
       )}
-      <div className="flex gap-6 h-full items-start min-w-max">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 h-full items-start">
         {COLUMNS.map((column) => (
           <div
             key={column.id}
-            className="w-80 flex flex-col max-h-full bg-zinc-100/50 rounded-xl border border-zinc-200 shadow-sm"
+            className="flex flex-col max-h-full bg-zinc-100/50 rounded-xl border border-zinc-200 shadow-sm min-w-0"
             onDragOver={handleDragOver}
             onDrop={(e) => handleDrop(e, column.id)}
           >
             {/* Column Header */}
-            <div className="p-4 flex items-center justify-between border-b border-zinc-200/80 bg-[#030101] rounded-t-xl">
-              <div className="flex items-center gap-2">
-                <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${column.color}`}>
+            <div className="p-5 flex items-center justify-between border-b border-zinc-200/80 bg-[#030101] rounded-t-xl">
+              <div className="flex items-center gap-3">
+                <span className={`text-sm font-bold px-3 py-1.5 rounded-full border ${column.color}`}>
                   {column.title}
                 </span>
-                <span className="text-sm font-medium text-white">
+                <span className="text-base font-bold text-white">
                   {activeTasks.filter((t) => t.status === column.id).length}
                 </span>
               </div>
               <button 
                 onClick={() => startAdd(column.id)}
-                className="p-1 text-[#f7f7ff] hover:text-white hover:bg-zinc-800 rounded-md transition-colors"
+                className="p-2 text-[#f7f7ff] hover:text-white hover:bg-zinc-800 rounded-lg transition-colors"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-5 h-5" />
               </button>
             </div>
 
             {/* Task List */}
-            <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-[150px]">
+            <div className="flex-1 overflow-y-auto p-4 space-y-4 min-h-[200px]">
               <AnimatePresence mode="popLayout">
                 {activeTasks
                   .filter((task) => task.status === column.id)
@@ -160,11 +160,10 @@ export default function KanbanBoard({ activeProjectId }: KanbanBoardProps) {
                       whileHover={{ y: -2 }}
                       draggable
                       onDragStart={(e) => handleDragStart(e as any, task.id)}
-                      onClick={() => startEdit(task)}
-                      className={`${task.color || 'bg-white'} p-4 rounded-lg shadow-sm border border-zinc-200 cursor-grab active:cursor-grabbing hover:border-indigo-300 hover:shadow-md transition-all relative group`}
+                      className={`${task.color || 'bg-white'} p-6 rounded-xl shadow-sm border border-zinc-200 cursor-grab active:cursor-grabbing hover:border-indigo-300 hover:shadow-md transition-all relative group`}
                     >
                         {task.imageUrl && (
-                          <div className="mb-3 -mx-4 -mt-4 rounded-t-lg overflow-hidden relative h-32">
+                          <div className="mb-4 -mx-6 -mt-6 rounded-t-xl overflow-hidden relative h-48">
                             <Image 
                               src={task.imageUrl} 
                               alt={task.title} 
@@ -174,40 +173,35 @@ export default function KanbanBoard({ activeProjectId }: KanbanBoardProps) {
                             />
                           </div>
                         )}
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex flex-col gap-1.5">
-                            <div className="flex flex-wrap items-center gap-1">
-                              <span className="text-sm">{task.icon || '📝'}</span>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex flex-col gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-base">{task.icon || '📝'}</span>
                               {task.priority && (
-                                <div className={`inline-flex items-center gap-1 w-fit px-1.5 py-0.5 rounded text-[10px] font-medium border ${PRIORITY_CONFIG[task.priority].color}`}>
+                                <div className={`inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded text-[11px] font-bold border ${PRIORITY_CONFIG[task.priority].color}`}>
                                   {(() => {
                                     const Icon = PRIORITY_CONFIG[task.priority].icon;
-                                    return <Icon className="w-3 h-3" />;
+                                    return <Icon className="w-3.5 h-3.5" />;
                                   })()}
                                   {PRIORITY_CONFIG[task.priority].label}
                                 </div>
                               )}
                               {task.dueDate && (
-                                <div className={`inline-flex items-center gap-1 w-fit px-1.5 py-0.5 rounded text-[10px] font-medium border ${
+                                <div className={`inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded text-[11px] font-bold border ${
                                   task.dueDate < new Date() && task.status !== 'DONE'
                                     ? 'border-red-200 text-red-600 bg-red-50' 
                                     : 'border-zinc-200 text-zinc-600 bg-white'
                                 }`}>
-                                  <Calendar className="w-3 h-3" />
+                                  <Calendar className="w-3.5 h-3.5" />
                                   {task.dueDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                                 </div>
                               )}
-                              {task.tag && (
-                                <div className="inline-flex items-center gap-1 w-fit px-1.5 py-0.5 rounded text-[10px] font-bold border border-indigo-100 bg-indigo-50 text-indigo-600 uppercase">
-                                  {task.tag}
-                                </div>
-                              )}
                             </div>
-                            <h4 className="font-medium text-zinc-900 text-sm leading-snug">
+                            <h4 className="font-bold text-zinc-900 text-base leading-snug">
                               {task.title}
                             </h4>
                             {task.headline && (
-                              <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-tight">{task.headline}</p>
+                              <p className="text-xs font-bold text-zinc-500 uppercase tracking-tight">{task.headline}</p>
                             )}
                           </div>
                           <div className="relative">
